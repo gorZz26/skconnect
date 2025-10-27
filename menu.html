@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SKConnect — Menu</title>
+<style>
+  :root{
+    --nav:#173554;
+    --accent:#ffcc00;
+    --bg:#20a39e;
+    --white:#fff;
+    --sidebar-width:86px;
+    --content-max:1200px;
+    --card:#0f78b6;
+    --muted:#0e5c7a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--white);min-height:100%;}
+
+  /* SIDEBAR (match other pages exactly) */
+  .pinned-sidebar{
+    position:fixed; left:0; top:0; bottom:0;
+    width:var(--sidebar-width);
+    background:var(--nav);
+    padding:18px 8px;
+    display:flex; flex-direction:column; gap:18px; align-items:center;
+    z-index:1000;
+  }
+  .logo-small{width:44px;height:44px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .logo-small img{width:100%;height:100%;object-fit:contain}
+  .side-icons{display:flex;flex-direction:column;gap:14px;margin-top:8px;align-items:center;width:100%}
+  .side-icon{
+    width:56px;height:56px;border-radius:12px;
+    background:transparent;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;border:3px solid transparent; transition:all .12s ease; padding:6px; position:relative;
+  }
+  .side-icon img{width:36px;height:36px;object-fit:contain;display:block}
+  .side-icon.active{
+    background: linear-gradient(180deg, rgba(255,204,0,0.06), rgba(255,204,0,0.03));
+    box-shadow:0 8px 20px rgba(0,0,0,0.35);
+    border:3px solid var(--accent);
+    transform:translateX(2px);
+  }
+  /* Tooltip pill — same size as Events/Announcements pages */
+  .tooltip{
+    position:absolute;
+    left:70px; top:50%; transform:translateY(-50%);
+    background:var(--accent); color:rgb(4,40,52);
+    padding:6px 10px; border-radius:12px; font-weight:700; font-size:13px;
+    white-space:nowrap; z-index:1200;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+    display:none;
+  }
+  .side-icon:hover .tooltip{ display:block; }
+
+  .sidebar-spacer{ margin-top:auto; width:100%; display:flex; align-items:center; justify-content:center; height:36px; }
+
+  /* MAIN CONTENT */
+  .content-wrap{
+    margin-left:var(--sidebar-width);
+    padding:28px 40px; min-height:100vh;
+    display:flex; justify-content:center;
+  }
+  .page-container{ width:100%; max-width:var(--content-max); }
+
+  .top-row{ display:flex; justify-content:flex-end; align-items:center; gap:12px; margin-bottom:8px; }
+  .welcome-text{ color:#e6f6ff; margin-right:6px; font-weight:600; }
+  .btn-logout{ background:transparent; border:3px solid var(--accent); color:var(--white); padding:6px 12px; border-radius:12px; cursor:pointer; font-weight:700; }
+
+  .dashboard-panel{ background: rgba(0,0,0,0.02); padding:18px; border-radius:10px; min-height:320px; }
+  h1,h2,h3{ color:#06384a; font-weight:800; letter-spacing:1px; }
+  p{ color: rgba(2,30,35,0.7); }
+  a.side-link{ display:block; width:100%; text-decoration:none; color:inherit; }
+  @media (max-width:800px){ .content-wrap{ padding:12px } }
+
+  /* Blue confirm modal for Log Out */
+  .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.45); z-index:2000;}
+  .modal.show{display:flex;}
+  .blue-card{background:linear-gradient(180deg,#0e3f6a,#0a2e5c); color:#eaf6ff; border-radius:12px; padding:18px 20px; width:420px; max-width:92%;}
+  .blue-card h3{margin:0 0 8px 0;}
+  .actions{display:flex; gap:10px; justify-content:flex-end; margin-top:12px;}
+  .btn-primary{background:var(--accent); color:var(--nav); border:none; padding:8px 14px; border-radius:12px; font-weight:800; cursor:pointer;}
+  .btn-outline{background:transparent; color:#eaf6ff; border:3px solid var(--accent); padding:8px 14px; border-radius:12px; font-weight:800; cursor:pointer;}
+</style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="pinned-sidebar" aria-label="Main navigation">
+    <div class="logo-small"><img src="sk-logo.png" alt="SKConnect logo"></div>
+
+    <nav class="side-icons" aria-hidden="false">
+      <a class="side-link" href="index.html" title="Home">
+        <div class="side-icon" data-action="home" id="icon-home" aria-label="Home">
+          <img src="16.png" alt="home">
+          <div class="tooltip" role="tooltip">Home</div>
+        </div>
+      </a>
+
+      <a class="side-link" href="announcement.html" title="Announcements">
+        <div class="side-icon" data-action="announcements" id="icon-ann" aria-label="Announcements">
+          <img src="17.png" alt="announcements">
+          <div class="tooltip" role="tooltip">Announcements</div>
+        </div>
+      </a>
+
+      <a class="side-link" href="events.html" title="Events">
+        <div class="side-icon" data-action="events" id="icon-events" aria-label="Events">
+          <img src="18.png" alt="events">
+          <div class="tooltip" role="tooltip">Events</div>
+        </div>
+      </a>
+
+      <a class="side-link" href="user.html" title="SK Dashboard">
+        <div class="side-icon" data-action="user" id="icon-user" aria-label="User Dashboard">
+          <img src="19.png" alt="user">
+          <div class="tooltip" role="tooltip">SK Dashboard</div>
+        </div>
+      </a>
+
+      <a class="side-link" href="admin.html" title="Admin Dashboard">
+        <div class="side-icon" data-action="admin" id="icon-admin" aria-label="Admin Dashboard">
+          <img src="20.png" alt="admin">
+          <div class="tooltip" role="tooltip">Admin Dashboard</div>
+        </div>
+      </a>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="content-wrap">
+    <div class="page-container">
+      <div class="top-row">
+        <div class="welcome-text" id="welcomeText">Guest</div>
+        <button id="logoutBtn" class="btn-logout" title="Log out">Log Out</button>
+      </div>
+
+      <main id="dashboardArea" class="dashboard-panel" role="main" tabindex="0">
+        <h1>Menu / Dashboard</h1>
+        <p>This is the navigation dashboard. Left icons link to each page (Home, Announcements, Events, SK / User, Admin).</p>
+
+        <div style="margin-top:18px; display:flex; gap:14px;">
+          <button onclick="location.href='events.html'" style="background:var(--accent);color:var(--nav);border:none;padding:8px 14px;border-radius:16px;font-weight:700;cursor:pointer">Open Events</button>
+          <button onclick="location.href='announcement.html'" style="background:#0f78b6;color:var(--white);border:none;padding:8px 14px;border-radius:16px;font-weight:700;cursor:pointer">Announcements</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Logout modal -->
+  <div id="logoutModal" class="modal" aria-hidden="true">
+    <div class="blue-card" role="dialog" aria-modal="true" aria-labelledby="lgTitle">
+      <h3 id="lgTitle">Log Out</h3>
+      <p style="margin:8px 0 0 0;">Are you sure you want to log out?</p>
+      <div class="actions">
+        <button class="btn-outline" id="cancelLogout">Cancel</button>
+        <button class="btn-primary" id="confirmLogout">Log Out</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  (function(){
+    const map = {
+      'index.html':'home',
+      'menu.html':'home',
+      'announcement.html':'announcements',
+      'events.html':'events',
+      'user.html':'user',
+      'admin.html':'admin'
+    };
+    const file = location.pathname.split('/').pop() || 'index.html';
+    const action = map[file] || 'home';
+    document.querySelectorAll('.side-icon').forEach(ic=>{
+      ic.classList.toggle('active', ic.dataset.action === action);
+    });
+
+    const cur = localStorage.getItem('sk_currentUser') || 'Guest';
+    document.getElementById('welcomeText').textContent = cur==='Guest'? 'Guest' : `Welcome, ${cur}`;
+
+    // Blue UI Logout
+    const logoutBtn = document.getElementById('logoutBtn');
+    const logoutModal = document.getElementById('logoutModal');
+    const cancelLogout = document.getElementById('cancelLogout');
+    const confirmLogout = document.getElementById('confirmLogout');
+
+    logoutBtn.addEventListener('click', ()=>{ logoutModal.classList.add('show'); logoutModal.setAttribute('aria-hidden','false'); });
+    cancelLogout.addEventListener('click', ()=>{ logoutModal.classList.remove('show'); logoutModal.setAttribute('aria-hidden','true'); });
+    logoutModal.addEventListener('click', (e)=>{ if(e.target===logoutModal){ logoutModal.classList.remove('show'); logoutModal.setAttribute('aria-hidden','true'); }});
+
+    confirmLogout.addEventListener('click', ()=>{
+      localStorage.removeItem('sk_currentUser');
+      location.href = 'index.html';
+    });
+  })();
+</script>
+</body>
+</html>

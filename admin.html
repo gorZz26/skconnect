@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SKConnect — Admin</title>
+<style>
+  :root{
+    --nav:#12384d; --accent:#ffd000; --bg:#1fa79e; --text-dark:#052834;
+    --sidebar-width:86px; --card:#0473a8; --card-dark:#045f85; --max-width:1400px;
+    --danger:#f24b4b; --ink:#06384a; --gap:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--text-dark)}
+
+  .pinned-sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-width);background:#173554;padding:18px 8px;display:flex;flex-direction:column;gap:18px;align-items:center;z-index:1000}
+  .logo-small{width:44px;height:44px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .logo-small img{width:100%;height:100%;object-fit:contain}
+  .side-icons{display:flex;flex-direction:column;gap:14px;margin-top:8px;align-items:center;width:100%}
+  .side-icon{width:56px;height:56px;border-radius:12px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;border:3px solid transparent;transition:all .12s ease;padding:6px;position:relative}
+  .side-icon img{width:36px;height:36px}
+  .side-icon.active{background:linear-gradient(180deg,rgba(255,204,0,.06),rgba(255,204,0,.03));box-shadow:0 8px 20px rgba(0,0,0,.35);border:3px solid var(--accent);transform:translateX(2px)}
+  .tooltip{position:absolute;left:70px;top:50%;transform:translateY(-50%);background:var(--accent);color:#043044;padding:6px 10px;border-radius:12px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .12s ease,transform .12s ease;z-index:1200}
+  .side-icon:hover .tooltip{opacity:1;transform:translateY(-50%) translateX(6px)}
+  .sidebar-spacer{margin-top:auto;height:36px;width:100%}
+
+  .content-wrap{margin-left:var(--sidebar-width);padding:22px 30px;min-height:100vh;display:flex;justify-content:center}
+  .page-container{width:100%;max-width:var(--max-width)}
+  .page-hero{padding:10px 14px 18px}
+  .page-hero h1{margin:0;font-size:48px;letter-spacing:2px;color:var(--text-dark);font-weight:800}
+  .subtext{color:rgba(5,40,52,.75);margin-top:8px;margin-bottom:6px}
+
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:28px;align-items:start;margin-top:6px}
+  @media(max-width:1100px){ .layout{grid-template-columns:1fr} }
+
+  .profile-card{background:transparent;padding:0;margin-bottom:18px}
+  .profile-top{background:var(--card);border-radius:12px;padding:18px;color:#022633;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .profile-top img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff}
+  .profile-menu{background:var(--card);border-radius:12px;padding:12px;color:#022633;display:flex;flex-direction:column;gap:12px}
+  .left-btn{background:#0f7cb0;color:#052834;border:3px solid rgba(0,0,0,.06);border-radius:12px;padding:18px;text-align:center;font-weight:800;cursor:pointer;transition:all .12s ease}
+  .left-btn.active{border-color:var(--nav);background:var(--accent);color:var(--nav);transform:translateX(2px);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+
+  .controls-row{display:flex;align-items:center;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+  .chip,.filter-btn{background:transparent;border:3px solid var(--accent);color:var(--text-dark);padding:10px 18px;border-radius:12px;font-weight:700;cursor:pointer}
+  .chip.active,.filter-btn.active{background:var(--accent);color:var(--nav);box-shadow:0 6px 16px rgba(0,0,0,.15)}
+  .search-input{margin-left:auto;min-width:240px;max-width:420px;width:36%;background:#0f7cb0;color:#022633;border:3px solid var(--accent);padding:10px 12px;border-radius:12px;font-weight:700;font-size:15px}
+  .search-input::placeholder{color:rgba(2,40,52,.45);font-weight:700}
+
+  .event-card{background:var(--card);border-radius:14px;padding:22px;margin-bottom:22px;color:rgba(2,40,52,.95);box-shadow:0 10px 0 rgba(0,0,0,.06)}
+  .counter{min-width:48px;height:48px;border-radius:12px;background:var(--accent);color:var(--nav);display:flex;align-items:center;justify-content:center;font-weight:900}
+  .btn{display:inline-block;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:800;border:3px solid var(--nav);background:var(--accent);color:var(--nav);box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .btn-outline{background:#0f7cb0;border:3px solid var(--accent);color:#022633}
+  .btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .form-row{display:flex;gap:18px}
+  .form-input{width:100%;padding:12px 14px;border-radius:12px;border:3px solid var(--accent);background:#0f7cb0;color:#022633;font-weight:700;margin-bottom:12px}
+  .form-input::placeholder{color:rgba(2,40,52,.45);font-weight:700}
+  textarea.form-input, select.form-input{background:#0f7cb0;color:#022633}
+
+  /* password eye */
+  .pw-wrap{position:relative}
+  .eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:transparent;border:none;font-weight:800;cursor:pointer;color:#022633}
+
+  .modal-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,40,52,.45);z-index:3000}
+  .modal-window{width:min(880px,94%);background:linear-gradient(180deg,#0f77aa,#0b6c98);color:#fff;border-radius:12px;padding:18px;box-shadow:0 30px 80px rgba(2,40,52,.6)}
+  .modal-actions{margin-top:16px;display:flex;justify-content:flex-end;gap:10px}
+  .toast{position:fixed;right:24px;bottom:24px;background:var(--accent);color:var(--nav);padding:12px 16px;border-radius:12px;font-weight:800;border:3px solid var(--nav);box-shadow:0 12px 30px rgba(0,0,0,.2);opacity:0;transform:translateY(10px);transition:opacity .2s ease,transform .2s ease;z-index:4000}
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+
+<!-- ✅ ROLE GUARD (only logged-in 'admin') -->
+<script>
+(function(){
+  const users = JSON.parse(localStorage.getItem('sk_users') || '[]');
+  const cur = localStorage.getItem('sk_currentUser');
+  const me = users.find(u => u.username === cur);
+  if (!me) { location.replace('index.html'); return; }
+  if ((me.role || 'user') !== 'admin') { location.replace('user.html'); }
+})();
+</script>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="pinned-sidebar" aria-label="Main navigation">
+    <div class="logo-small"><img src="sk-logo.png" alt="SKConnect logo"></div>
+    <nav class="side-icons" id="sidebarIcons">
+      <div class="side-icon" data-action="home"><img src="16.png" alt="Home"><div class="tooltip">Home</div></div>
+      <div class="side-icon" data-action="announcements"><img src="17.png" alt="Announcements"><div class="tooltip">Announcements</div></div>
+      <div class="side-icon" data-action="events"><img src="18.png" alt="Events"><div class="tooltip">Events</div></div>
+      <div class="side-icon" data-action="user"><img src="19.png" alt="User"><div class="tooltip">SK Dashboard</div></div>
+      <div class="side-icon active" data-action="admin"><img src="20.png" alt="Admin"><div class="tooltip">Admin Dashboard</div></div>
+    </nav>
+    <div class="sidebar-spacer"></div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="content-wrap">
+    <div class="page-container">
+
+      <div class="page-hero">
+        <h1>ADMIN DASHBOARD</h1>
+        <div class="subtext">Manage events, participants, and your profile. Use the left menu to switch sections.</div>
+      </div>
+
+      <div class="layout">
+        <!-- LEFT -->
+        <div>
+          <div class="profile-card">
+            <div class="profile-top">
+              <img id="profileAvatar" src="1.png" alt="avatar">
+              <div>
+                <div id="adminName" style="font-weight:800;font-size:18px">Admin</div>
+                <div id="adminAge" style="font-weight:700;color:rgba(2,40,52,.7)"></div>
+              </div>
+            </div>
+            <div class="profile-menu">
+              <div class="left-btn active" data-view="posted">Dashboard</div>
+              <div class="left-btn" data-view="create">Create Event</div>
+              <div class="left-btn" data-view="participants">Participants</div>
+              <div class="left-btn" data-view="profile">Edit Profile</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="main-area">
+          <!-- Posted Events -->
+          <section id="view-posted" class="section">
+            <div class="controls-row">
+              <div>
+                <button class="chip active" data-chip="All">All</button>
+                <button class="chip" data-chip="Sports">Sports</button>
+                <button class="chip" data-chip="Community">Community</button>
+                <button class="chip" data-chip="Youth">Youth</button>
+              </div>
+              <input id="searchPosted" class="search-input" placeholder="Search events (title / venue / category)..." />
+            </div>
+            <div id="postedList"></div>
+          </section>
+
+          <!-- Create Event -->
+          <section id="view-create" class="section" style="display:none">
+            <h2 style="margin:0 0 12px">Add Event</h2>
+            <input id="evTitle" class="form-input" placeholder="Title">
+            <div class="form-row">
+              <input id="evShort" class="form-input" placeholder="Short Description" style="flex:1">
+              <input id="evLong" class="form-input" placeholder="Long Description" style="flex:1">
+            </div>
+            <div class="form-row">
+              <input id="evDate" class="form-input" placeholder="Date (YYYY-MM-DD)">
+              <input id="evTime" class="form-input" placeholder="Time e.g. 6:00 AM - 11:00 AM">
+            </div>
+            <div class="form-row">
+              <input id="evCat" class="form-input" placeholder="Category (Sports/Community/Youth)">
+              <input id="evLoc" class="form-input" placeholder="Location">
+            </div>
+            <div style="margin-top:10px;display:flex;gap:12px">
+              <button id="createBtn" class="btn">Create Event</button>
+              <button id="cancelCreate" class="btn btn-outline">Cancel</button>
+            </div>
+          </section>
+
+          <!-- Participants -->
+          <section id="view-participants" class="section" style="display:none">
+            <div class="controls-row">
+              <h2 style="margin:0">Participants</h2>
+              <input id="searchParticipants" class="search-input" placeholder="Search participants by event title..." />
+            </div>
+            <div id="participantsList"></div>
+          </section>
+
+          <!-- Edit Profile -->
+          <section id="view-profile" class="section" style="display:none">
+            <h2 style="margin:0 0 12px">Edit Profile</h2>
+            <div class="form-grid">
+              <div>
+                <label>First Name</label>
+                <input class="form-input" id="pfFirst" placeholder="First name" />
+                <label>Last Name</label>
+                <input class="form-input" id="pfLast" placeholder="Last name" />
+                <label>Age</label>
+                <input class="form-input" id="pfAge" placeholder="Age" />
+                <label>Gender</label>
+                <input class="form-input" id="pfGender" placeholder="Gender" />
+                <label>Address</label>
+                <input class="form-input" id="pfAddress" placeholder="House number, Street, Barangay, City" />
+                <div style="display:flex;gap:12px;margin-top:8px">
+                  <div class="left-btn" id="saveProfile" style="flex:0 0 180px;background:var(--accent);border-color:var(--nav);color:var(--nav)">Save Changes</div>
+                  <div class="left-btn" id="cancelProfile" style="flex:0 0 140px;background:transparent;border-color:var(--accent)">Cancel</div>
+                </div>
+              </div>
+              <div>
+                <label>Avatar</label>
+                <div class="avatar-grid" id="pfAvatarGrid" style="display:grid;grid-template-columns:repeat(6,56px);gap:8px;background:var(--card);padding:8px;border-radius:12px"></div>
+                <label style="margin-top:12px">Contact Number</label>
+                <input class="form-input" id="pfContact" placeholder="Contact number" />
+                <label style="margin-top:6px">Username</label>
+                <input class="form-input" id="pfUser" placeholder="Username" />
+                <label>Password</label>
+                <div class="pw-wrap">
+                  <input class="form-input" id="pfPass" type="password" placeholder="Password" />
+                  <button type="button" class="eye-btn" data-target="pfPass" aria-label="Toggle password">👁</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- modal -->
+<div id="genericModal" class="modal-overlay" aria-hidden="true">
+  <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- Sidebar nav ---------- */
+document.getElementById('sidebarIcons').addEventListener('click', (ev)=>{
+  const icon = ev.target.closest('.side-icon'); if(!icon) return;
+  document.querySelectorAll('.side-icon').forEach(ic => ic.classList.toggle('active', ic === icon));
+  const action = icon.dataset.action;
+  if(action === 'home') location.href = 'index.html';
+  else if(action === 'announcements') location.href = 'announcement.html';
+  else if(action === 'events') location.href = 'events.html';
+  else if(action === 'user') location.href = 'user.html';
+  else if(action === 'admin') location.href = 'admin.html';
+});
+
+/* ---------- Modal + Toast ---------- */
+const modal = document.getElementById('genericModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+const modalActions = document.getElementById('modalActions');
+function openModal({ title='', bodyHTML='', actions=[] } = {}) {
+  modalTitle.textContent = title; modalBody.innerHTML = bodyHTML; modalActions.innerHTML = '';
+  actions.forEach(a=>{ const b=document.createElement('button'); b.className='btn '+(a.className||''); b.textContent=a.label; b.addEventListener('click',()=>{ a.onClick&&a.onClick(); if(a.closeAfter!==false) closeModal(); }); modalActions.appendChild(b); });
+  modal.style.display='flex'; modal.setAttribute('aria-hidden','false');
+}
+function closeModal(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); modalTitle.textContent=''; modalBody.innerHTML=''; modalActions.innerHTML=''; }
+function showToast(msg,ms=2200){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); requestAnimationFrame(()=>t.classList.add('show')); setTimeout(()=>{t.classList.remove('show'); setTimeout(()=>t.remove(),200);}, ms); }
+
+/* ---------- Storage helpers (events + participants) ---------- */
+function readEvents(){ try{ return JSON.parse(localStorage.getItem('sk_events')||'[]'); }catch{ return []; } }
+function saveEvents(arr){ localStorage.setItem('sk_events', JSON.stringify(arr)); }
+function readParts(){ try{ return JSON.parse(localStorage.getItem('sk_participants')||'[]'); }catch{ return []; } }
+function saveParts(arr){ localStorage.setItem('sk_participants', JSON.stringify(arr)); }
+
+/* ---------- Seed with your 10 events ---------- */
+const SEED_EVENTS = [
+  { id:1,  category:'Community', title:'Barangay Clean-Up Drive', short:'A day dedicated to cleaning and beautifying the community.', long:'This event encourages residents to take part in maintaining a clean and healthy environment. Volunteers will clean streets, plant trees, and properly dispose of waste. The SK aims to promote environmental awareness and teamwork among barangay members.', date:'2025-01-14', time:'7:00 AM – 12:00 NN', venue:'Barangay Hall and nearby streets' },
+  { id:2,  category:'Community', title:'Community Health and Wellness Fair', short:'Free medical checkups and health awareness activities.', long:'In partnership with local health professionals, this fair offers free consultations, blood pressure checks, and wellness talks. It aims to encourage residents to prioritize their physical and mental health.', date:'2025-03-09', time:'8:00 AM – 3:00 PM', venue:'Barangay Covered Court' },
+  { id:3,  category:'Community', title:'Pasko sa Barangay', short:'A Christmas celebration for the whole community.', long:'A festive gathering featuring games, gift-giving, and performances from local youth. The SK will distribute food packs and gifts to children and senior citizens, spreading the spirit of giving and unity.', date:'2025-12-22', time:'5:00 PM – 9:00 PM', venue:'Barangay Plaza' },
+  { id:4,  category:'Sports',    title:'Inter-Barangay Basketball Tournament', short:'Friendly basketball games among barangay teams.', long:'This tournament aims to foster sportsmanship, discipline, and unity among the youth. Teams from different zones will compete for the SK Championship Trophy.', date:'2025-04-10', time:'4:00 PM – 9:00 PM', venue:'Barangay Sports Complex' },
+  { id:5,  category:'Sports',    title:'SK Fun Run for a Cause', short:'A 3K fun run promoting fitness and charity.', long:'Participants will run for fitness and community support. Registration fees and donations will go to funding local youth programs and environmental projects.', date:'2025-05-18', time:'5:30 AM – 9:00 AM', venue:'Barangay Main Road' },
+  { id:6,  category:'Sports',    title:'Summer Volleyball Cup', short:'A summer sports event for volleyball enthusiasts.', long:'The SK Summer Volleyball Cup gathers teams from different barangay sectors to compete in friendly matches. The event encourages teamwork, discipline, and active living.', date:'2025-06-07', time:'2:00 PM – 7:00 PM', venue:'Barangay Covered Court' },
+  { id:7,  category:'Sports',    title:'SK Sports Festival', short:'A one-week multi-sport event.', long:'The festival includes basketball, volleyball, chess, and badminton tournaments. It aims to unite the youth and promote a healthy lifestyle while strengthening friendships within the community.', date:'2025-08-03', time:'8:00 AM – 6:00 PM', venue:'Barangay Gymnasium' },
+  { id:8,  category:'Youth',     title:'Youth Leadership Summit', short:'A workshop for young leaders.', long:'This leadership training develops communication, problem-solving, and project management skills among SK and student leaders. Interactive sessions and motivational talks will empower the youth to lead effectively.', date:'2025-02-22', time:'8:00 AM – 5:00 PM', venue:'Barangay Multipurpose Hall' },
+  { id:9,  category:'Youth',     title:'SK Career Orientation Day', short:'Guiding youth toward future career paths.', long:'The event features guest speakers from various fields who will share insights about college programs and job opportunities. It helps students make informed decisions about their career goals.', date:'2025-07-19', time:'9:00 AM – 3:00 PM', venue:'Barangay Function Hall' },
+  { id:10, category:'Youth',     title:'Youth Talent Fest', short:'A showcase of young talents in music, dance, and art.', long:'This talent competition highlights the creativity and skills of local youth. Winners will represent the barangay in district-level competitions. The event also aims to build confidence and self-expression among participants.', date:'2025-09-27', time:'5:00 PM – 10:00 PM', venue:'Barangay Plaza Stage' }
+];
+const SEED_PARTICIPANTS = SEED_EVENTS.map(e => ({ eventId:e.id, count:9 }));
+
+/* ---------- NEW: one-time migration to force the 10 events ---------- */
+const EVENTS_VERSION = 'v2-10events';
+(function ensureTenSeed(){
+  const curVer = localStorage.getItem('sk_events_version');
+  let events = [];
+  try { events = JSON.parse(localStorage.getItem('sk_events')||'[]'); } catch {}
+
+  const needsSeed =
+    curVer !== EVENTS_VERSION ||
+    !Array.isArray(events) || events.length < 10 ||
+    !events.some(e => e && e.title === 'Youth Talent Fest');
+
+  if (needsSeed) {
+    localStorage.setItem('sk_events', JSON.stringify(SEED_EVENTS));
+    localStorage.setItem('sk_participants', JSON.stringify(SEED_PARTICIPANTS));
+    localStorage.setItem('sk_events_version', EVENTS_VERSION);
+  }
+})();
+
+/* ---------- Load from storage (after migration) ---------- */
+let EVENTS = readEvents();
+let PARTICIPANTS = readParts();
+
+/* ---------- Utilities ---------- */
+function fmtDate(iso){ const d=new Date(iso+'T00:00:00'); return isNaN(d)? iso : d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
+
+/* ---------- Left menu view switch ---------- */
+const leftMenu=document.querySelector('.profile-menu');
+const views={posted:document.getElementById('view-posted'),create:document.getElementById('view-create'),participants:document.getElementById('view-participants'),profile:document.getElementById('view-profile')};
+function showView(name){ Object.values(views).forEach(v=>v.style.display='none'); views[name].style.display=''; leftMenu.querySelectorAll('.left-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===name)); }
+leftMenu.addEventListener('click',(e)=>{ const b=e.target.closest('.left-btn'); if(!b) return; showView(b.dataset.view); });
+
+/* ---------- Posted: chips + search + render ---------- */
+let activeChip='All', searchPosted='';
+function renderPosted(){
+  const box=document.getElementById('postedList'); box.innerHTML='';
+  const term=searchPosted.toLowerCase();
+  const data=EVENTS
+    .filter(ev=> activeChip==='All' ? true : (ev.category||'').toLowerCase()===activeChip.toLowerCase())
+    .filter(ev=> !term || ( (ev.title+' '+(ev.venue||'')+' '+(ev.category||'') ).toLowerCase().includes(term)));
+
+  data.forEach(ev=>{
+    const el=document.createElement('div'); el.className='event-card';
+    const p=(PARTICIPANTS.find(x=>x.eventId===ev.id)?.count) ?? 0;
+    el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div>
+        <strong>${ev.title}</strong>
+        <div style="font-size:13px;color:rgba(2,30,35,.6)">${fmtDate(ev.date)} • ${ev.time||''} • ${ev.venue||''}</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="counter">${p}</div>
+        <button class="btn" data-act="edit" data-id="${ev.id}">Edit</button>
+        <button class="btn btn-danger" data-act="del" data-id="${ev.id}">Delete</button>
+      </div>
+    </div>`;
+    box.appendChild(el);
+  });
+
+  if(!data.length){ const msg=document.createElement('div'); msg.className='event-card'; msg.textContent='No events match your search.'; box.appendChild(msg); }
+}
+document.querySelectorAll('#view-posted .chip').forEach(ch=>{
+  ch.addEventListener('click',()=>{ document.querySelectorAll('#view-posted .chip').forEach(c=>c.classList.remove('active')); ch.classList.add('active'); activeChip=ch.dataset.chip; renderPosted(); });
+});
+document.getElementById('searchPosted').addEventListener('input',(e)=>{ searchPosted=e.target.value.trim(); renderPosted(); });
+
+document.getElementById('view-posted').addEventListener('click',(e)=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const id=Number(b.dataset.id); const ev=EVENTS.find(x=>x.id===id);
+  if(b.dataset.act==='edit'){
+    openModal({ title:'Edit Event', bodyHTML:`<div style="color:#eaf6ff">Edit <strong>${ev?.title||''}</strong>?</div>`,
+      actions:[{label:'No',className:'btn-outline'},{label:'Yes',onClick:()=>{ if(!ev) return; evTitle.value=ev.title; evShort.value=ev.short||''; evLong.value=ev.long||''; evDate.value=ev.date||''; evTime.value=ev.time||''; evCat.value=ev.category||''; evLoc.value=ev.venue||''; showView('create'); }}]});
+  }else if(b.dataset.act==='del'){
+    openModal({ title:'Delete Event', bodyHTML:`<div style="color:#eaf6ff">Delete <strong>${ev?.title||''}</strong>?</div>`,
+      actions:[{label:'No',className:'btn-outline'},{label:'Yes',onClick:()=>{ 
+        EVENTS = EVENTS.filter(x=>x.id!==id); saveEvents(EVENTS);
+        PARTICIPANTS = PARTICIPANTS.filter(x=>x.eventId!==id); saveParts(PARTICIPANTS);
+        renderPosted(); renderParticipants(); showToast('Deleted');
+      }}]});
+  }
+});
+
+/* ---------- Create / Update Event ---------- */
+document.getElementById('createBtn').addEventListener('click', ()=>{
+  openModal({ title:'Create Event', bodyHTML:`<div style="color:#eaf6ff">Create this event?</div>`,
+    actions:[
+      {label:'No',className:'btn-outline'},
+      {label:'Yes',onClick:()=>{
+        const title=evTitle.value.trim(), date=evDate.value.trim(), time=evTime.value.trim(), cat=(evCat.value||'').trim()||'Community', loc=evLoc.value.trim();
+        const short=evShort.value.trim(), long=evLong.value.trim();
+        if(!title||!date||!time||!loc){ showToast('Please complete required fields'); return; }
+
+        let editingIndex = EVENTS.findIndex(e => e.title===title && e.date===date && e.venue===loc);
+        if (editingIndex >= 0){
+          EVENTS[editingIndex] = { ...EVENTS[editingIndex], title, short, long, date, time, category:cat, venue:loc };
+        }else{
+          const newId = (EVENTS.reduce((m,e)=>Math.max(m,e.id||0),0))+1;
+          EVENTS.push({ id:newId, title, short, long, date, time, category:cat, venue:loc });
+          if (!PARTICIPANTS.find(p=>p.eventId===newId)) PARTICIPANTS.push({eventId:newId, count:9});
+        }
+        saveEvents(EVENTS); saveParts(PARTICIPANTS);
+
+        evTitle.value=evShort.value=evLong.value=evDate.value=evTime.value=evCat.value=evLoc.value='';
+        renderPosted(); renderParticipants(); showView('posted'); showToast('Saved');
+      }}
+    ]});
+});
+document.getElementById('cancelCreate').addEventListener('click', ()=> showView('posted'));
+
+/* ---------- Participants ---------- */
+let searchParticipantsTerm='';
+function renderParticipants(){
+  const box=document.getElementById('participantsList'); box.innerHTML='';
+  const term=searchParticipantsTerm.toLowerCase();
+  EVENTS.filter(ev=> !term || (ev.title||'').toLowerCase().includes(term))
+    .forEach(ev=>{
+      const count=PARTICIPANTS.find(x=>x.eventId===ev.id)?.count ?? 0;
+      const row=document.createElement('div'); row.className='event-card';
+      row.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between">
+        <strong>${ev.title}</strong>
+        <div class="counter" title="Registered">${count}</div>
+      </div>`;
+      box.appendChild(row);
+    });
+  if(!box.children.length){ const msg=document.createElement('div'); msg.className='event-card'; msg.textContent='No matching events.'; box.appendChild(msg); }
+}
+document.getElementById('searchParticipants').addEventListener('input',(e)=>{ searchParticipantsTerm=e.target.value.trim(); renderParticipants(); });
+
+/* ---------- Profile (admin) ---------- */
+function a_readUsers(){ try{ return JSON.parse(localStorage.getItem('sk_users')||'[]'); }catch{ return []; } }
+function a_writeUsers(arr){ localStorage.setItem('sk_users', JSON.stringify(arr)); }
+function a_getCur(){ return localStorage.getItem('sk_currentUser') || null; }
+function a_findMe(){ const users=a_readUsers(); const cur=a_getCur(); return { users, index: users.findIndex(u=>u.username===cur) }; }
+
+function loadProfileAdmin(){
+  const {users,index}=a_findMe(); if(index<0) return; const me=users[index];
+  const set=(id,val)=>{ const el=document.getElementById(id); if(el) el.value=val??''; };
+  set('pfFirst',me.firstName); set('pfLast',me.lastName); set('pfAge',me.age); set('pfGender',me.gender);
+  set('pfAddress',me.address); set('pfContact',me.contact); set('pfUser',me.username);
+  if(me.avatar){ document.getElementById('profileAvatar').src=me.avatar; }
+  document.getElementById('adminName').textContent = `${me.firstName||''} ${me.lastName||''}`.trim() || 'Admin';
+  document.getElementById('adminAge').textContent  = me.age || '';
+}
+function saveProfileAdmin(){
+  const {users,index}=a_findMe(); if(index<0){ alert('Please log in again.'); return; }
+  const me=users[index];
+  const firstName=(pfFirst.value||'').trim(), lastName=(pfLast.value||'').trim(), age=(pfAge.value||'').trim(), gender=(pfGender.value||'').trim();
+  const address=(pfAddress.value||'').trim(), contact=(pfContact.value||'').trim();
+  const newUsername=(pfUser.value||me.username).trim().toLowerCase();
+  const newPassword=(pfPass.value||me.password);
+  if(newUsername!==me.username && users.some(u=>u.username===newUsername)){ alert('That username is already taken.'); return; }
+  const newAvatar=document.getElementById('profileAvatar').getAttribute('src') || me.avatar;
+
+  users[index]={...me, firstName,lastName,age,gender,address,contact,username:newUsername,password:newPassword,avatar:newAvatar,role:'admin'};
+  a_writeUsers(users);
+  if(newUsername!==me.username) localStorage.setItem('sk_currentUser', newUsername);
+
+  document.getElementById('adminName').textContent = `${firstName} ${lastName}`.trim() || 'Admin';
+  document.getElementById('adminAge').textContent  = age || '';
+  showToast('Changes saved');
+}
+document.getElementById('saveProfile').addEventListener('click',()=>{ openModal({title:'Save Changes',bodyHTML:`<div style="color:#eaf6ff">Save these changes?</div>`,actions:[{label:'No',className:'btn-outline'},{label:'Yes',onClick:saveProfileAdmin}]}); });
+document.getElementById('cancelProfile').addEventListener('click',()=>{ loadProfileAdmin(); showView('posted'); });
+
+/* ---------- Avatar grid ---------- */
+const grid=document.getElementById('pfAvatarGrid');
+for(let i=1;i<=15;i++){
+  const img=document.createElement('img'); img.src=`${i}.png`; img.alt=`avatar ${i}`;
+  img.style.width='56px'; img.style.height='56px'; img.style.borderRadius='50%'; img.style.cursor='pointer'; img.style.border='3px solid transparent';
+  img.addEventListener('click',()=>{ grid.querySelectorAll('img').forEach(x=>x.style.borderColor='transparent'); img.style.borderColor=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); document.getElementById('profileAvatar').src=img.src; });
+  grid.appendChild(img);
+}
+
+/* ---------- Password eye toggle ---------- */
+document.addEventListener('click', (e)=>{ const btn=e.target.closest('.eye-btn'); if(!btn) return; const input=document.getElementById(btn.dataset.target); if(!input) return; input.type = input.type==='password' ? 'text' : 'password'; });
+
+/* ---------- Init ---------- */
+function renderAll(){ renderPosted(); renderParticipants(); }
+function init(){ loadProfileAdmin(); renderAll(); showView('posted'); }
+init();
+
+/* If another tab modifies events/participants, refresh here too */
+window.addEventListener('storage', (e)=>{
+  if(e.key==='sk_events'){ EVENTS=readEvents(); renderAll(); }
+  if(e.key==='sk_participants'){ PARTICIPANTS=readParts(); renderAll(); }
+});
+</script>
+</body>
+</html>

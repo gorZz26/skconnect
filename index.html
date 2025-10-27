@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SKConnect — Home</title>
+<style>
+  :root{
+    --nav:#173554;
+    --accent:#ffcc00;
+    --bg:#20a39e;
+    --card:#123953;
+    --input:#167fc7;
+    --input-focus:#0f6db0;
+    --white:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{ margin:0; font-family:Inter, Arial, sans-serif; background:var(--bg); color:var(--white); }
+
+  /* header */
+  .navbar{ background:var(--nav); color:white; display:flex; justify-content:space-between; align-items:center; padding:14px 30px; position:sticky; top:0; z-index:20; }
+  .logo { display:flex; align-items:center; gap:12px;}
+  .logo img{ width:46px; height:46px; object-fit:contain;}
+  .logo h1{ margin:0; font-size:20px; color:#2fd5a2; }
+  nav { display:flex; align-items:center; gap:20px; }
+  nav a{ color:white; text-decoration:none; margin:0 8px; font-weight:700; cursor:pointer; }
+  .nav-actions { display:flex; align-items:center; gap:12px; }
+  .btn-outline{ background:transparent; border:3px solid var(--accent); color:white; padding:8px 14px; border-radius:12px; cursor:pointer; }
+  .btn-fill{ background:var(--accent); border:none; color:var(--nav); padding:8px 14px; border-radius:12px; cursor:pointer; font-weight:700; }
+
+  /* hero */
+  .hero { text-align:center; padding:24px 0 8px 0; }
+  .hero .banner { width:100%; height:420px; object-fit:cover; display:block; filter:brightness(.75); }
+  .hero .hero-text { position:relative; transform: translateY(-280px); max-width:900px; margin:0 auto; text-align:left; color:#fff; padding-left:60px; }
+  .hero h2{ font-size:36px; letter-spacing:3px; margin:0 0 8px 0; }
+  .hero p{ margin:0 0 8px 0; color:#e6f6ff; max-width:700px; }
+
+  .spacer{ height:40px; }
+
+  /* footer */
+  footer{ background:var(--bg); color:white; padding:56px 64px; margin-top:40px; }
+  footer#help{ scroll-margin-top:90px; }
+  .footer-grid{
+    max-width:1200px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: 420px 420px;
+    justify-content:center;
+    gap:64px;
+    align-items:start;
+  }
+  .footer-col{ display:flex; flex-direction:column; gap:10px; }
+  .footer-col h3{ margin:0; font-size:20px; }
+  .footer-col p, .footer-col a{ color:white; font-size:14px; line-height:1.75; text-decoration:none; }
+  .footer-links a{ text-decoration:underline; text-underline-offset:3px; }
+  .footer-links a:hover{ opacity:.9 }
+
+  /* modals */
+  .modal { position: fixed; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,0.45); z-index:2000; padding:20px; }
+  .modal.show { display:flex; }
+  .blue-card{ background:linear-gradient(180deg,#0e3f6a,#0a2e5c); width:min(920px,96%); color:#eaf6ff; border-radius:12px; padding:18px 20px; }
+  .blue-card h2{ margin:0 0 6px 0; }
+  .btn-cancel{ background:transparent; border:3px solid var(--accent); color:white; padding:8px 14px; border-radius:16px; cursor:pointer; }
+  .btn-create{ background:var(--accent); border:none; color:var(--nav); padding:10px 18px; border-radius:22px; font-weight:700; cursor:pointer; }
+  .actions { display:flex; gap:12px; align-items:center; }
+
+  /* forms */
+  label{ display:block; font-weight:600; margin-bottom:6px; color:#e6f6ff; }
+  input, select, textarea { width:100%; padding:12px 14px; border-radius:14px; border:none; outline:none; background:var(--input); color:var(--white); font-size:14px; }
+  input::placeholder, textarea::placeholder{ color: rgba(255,255,255,0.9); opacity:1; }
+  input:focus, select:focus, textarea:focus { background: var(--input-focus); }
+  textarea { min-height:80px; border-radius:10px; }
+  .support-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .support-grid textarea{ grid-column:1/-1; min-height:120px; }
+
+  .toast{ position:fixed; right:22px; bottom:22px; background:var(--accent); color:#173554; padding:10px 14px; border-radius:10px; font-weight:800; border:3px solid #173554; box-shadow:0 10px 24px rgba(0,0,0,.25); opacity:0; transform:translateY(8px); transition:.2s; z-index:3000;}
+  .toast.show{ opacity:1; transform:translateY(0); }
+
+  /* signup/login specific */
+  .card { background: linear-gradient(0deg, rgba(14,47,76,1), rgba(10,40,64,1)); padding: 22px; border-radius:8px; color:var(--white); box-shadow:0 18px 40px rgba(0,0,0,0.5); width:880px; max-width:calc(100% - 30px); display:grid; gap:14px; grid-template-columns: 1fr 340px; }
+  .avatar-panel { background:#1876b4; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:12px; }
+  .avatars { display:grid; grid-template-columns: repeat(5,1fr); gap:8px; }
+  .avatar { width:56px; height:56px; border-radius:50%; overflow:hidden; background:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; border:3px solid transparent; }
+  .avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .avatar.selected { border-color:var(--accent); box-shadow:0 6px 10px rgba(0,0,0,0.3); }
+  .login-card { width:360px; background:#0a2e5c; padding:22px; border-radius:8px; box-shadow:0 12px 30px rgba(0,0,0,0.45); text-align:left; }
+  .login-card input { width:100%; padding:12px; margin-bottom:10px; border-radius:10px; border:none; background:var(--input); color:var(--white); }
+  .login-card input::placeholder { color: rgba(255,255,255,0.9); }
+
+  /* eye toggle for login password */
+  .pw-wrap{ position:relative; }
+  .eye-btn{ position:absolute; right:10px; top:50%; transform:translateY(-50%); background:transparent; border:none; color:#eaf6ff; font-weight:800; cursor:pointer; }
+
+  /* responsive */
+  @media (max-width:940px){
+    .card{ grid-template-columns: 1fr; }
+    .avatars{ grid-template-columns: repeat(5,1fr); }
+  }
+  @media (max-width:800px){
+    .footer-grid{ grid-template-columns:1fr; gap:28px; }
+  }
+  @media (max-width:600px){
+    .avatars{ grid-template-columns: repeat(4,1fr); }
+    .hero .hero-text{ transform:translateY(-200px); padding-left:18px }
+  }
+</style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <header class="navbar">
+    <div class="logo">
+      <img src="sk-logo.png" alt="SKConnect">
+      <h1>SKConnect</h1>
+    </div>
+
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="menu.html">Menu</a>
+      <a href="#" id="aboutOpen">About US</a>
+      <a href="#help" id="helpJump">Help</a>
+    </nav>
+
+    <div id="navActions" class="nav-actions">
+      <button class="btn-outline" id="openLoginBtn">Log In</button>
+      <button class="btn-fill" id="openSignupBtn">Sign Up</button>
+    </div>
+
+    <div id="userArea" style="display:none; align-items:center; gap:10px;">
+      <div id="userAvatarPlaceholder" style="width:36px;height:36px;border-radius:50%;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center"></div>
+      <div id="welcomeText" style="font-weight:700;"></div>
+      <button class="btn-outline" id="logoutBtn">Log Out</button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <img src="banner.jpg" alt="banner" class="banner">
+    <div class="hero-text">
+      <h2>WELCOME TO SKCONNECT</h2>
+      <p>The SK Event Announcement & Participation System — making event discovery and signups simple, fast, and enjoyable.</p>
+    </div>
+  </section>
+
+  <div class="spacer"></div>
+
+  <!-- FOOTER (Help + About, centered) -->
+  <footer id="help">
+    <div class="footer-grid">
+      <!-- Help LEFT -->
+      <div class="footer-col">
+        <h3>Help</h3>
+        <p class="footer-links">
+          <a href="#" id="openFaqs">FAQs</a> •
+          <a href="#" id="openSupport">Contact Support</a>
+        </p>
+        <p style="margin-top:6px; font-size:13px; color:#eaf6ff">
+          Need extra help? Email our support team and we’ll get back to you within 48 hours.
+        </p>
+      </div>
+
+      <!-- About RIGHT -->
+      <div class="footer-col">
+        <h3>About Us</h3>
+        <p id="aboutFooterText">
+          Welcome to SKConnect — your all-in-one platform for seamless event discovery, announcements,
+          and participation. SKConnect brings everything together in one dynamic hub.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ABOUT MODAL -->
+  <div id="aboutModal" class="modal" aria-hidden="true">
+    <div class="blue-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">About SKConnect</h2>
+      <p id="aboutModalBody" style="line-height:1.7"></p>
+      <div class="actions" style="justify-content:flex-end;margin-top:10px;">
+        <button class="btn-cancel" id="aboutClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO / WELCOME MODAL (blue UI) — no "Info" header -->
+  <div id="noticeModal" class="modal" aria-hidden="true">
+    <div class="blue-card" style="width:420px; text-align:center;">
+      <p id="noticeText" style="margin:0 0 12px 0;"></p>
+      <div class="actions" style="justify-content:center;">
+        <button class="btn-cancel" id="noticeOk">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ MODAL -->
+  <div id="faqModal" class="modal" aria-hidden="true">
+    <div class="blue-card" role="dialog" aria-modal="true" aria-labelledby="faqTitle">
+      <h2 id="faqTitle" style="margin:0">Frequently Asked Questions</h2>
+      <div id="faqList"></div>
+      <div style="text-align:right;margin-top:12px;">
+        <button class="btn-cancel" id="closeFaqs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT SUPPORT MODAL -->
+  <div id="supportModal" class="modal" aria-hidden="true">
+    <div class="blue-card" role="dialog" aria-modal="true" aria-labelledby="supportTitle">
+      <h2 id="supportTitle" style="margin:0">Contact Support</h2>
+      <p style="margin:6px 0 12px 0">We’ll reach you at <strong>skconnect@gmail.com</strong>.</p>
+      <form id="supportForm">
+        <div class="support-grid">
+          <div>
+            <label for="supName">Full Name</label>
+            <input id="supName" type="text" placeholder="Your name" required>
+          </div>
+          <div>
+            <label for="supEmail">Email</label>
+            <input id="supEmail" type="email" placeholder="you@email.com" required>
+          </div>
+          <div>
+            <label for="supAddress">Address</label>
+            <input id="supAddress" type="text" placeholder="House No., Street, Brgy., City">
+          </div>
+          <div>
+            <label for="supSubject">Concern</label>
+            <input id="supSubject" type="text" placeholder="Short subject (e.g., Can't log in)" required>
+          </div>
+          <textarea id="supBody" placeholder="Describe your concern" required></textarea>
+        </div>
+        <div class="actions" style="justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="btn-cancel" id="cancelSupport">Cancel</button>
+          <button type="submit" class="btn-create">Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SIGNUP MODAL -->
+  <div id="signupModal" class="modal" aria-hidden="true">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
+      <div>
+        <h3 id="signupTitle" style="margin:0 0 8px 0">Create Account</h3>
+
+        <label>First Name</label>
+        <input id="firstName" type="text" placeholder="First name">
+
+        <label>Last Name</label>
+        <input id="lastName" type="text" placeholder="Last name">
+
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1">
+            <label>Age</label>
+            <input id="age" type="number" placeholder="Age">
+          </div>
+          <div style="flex:1">
+            <label>Contact</label>
+            <input id="contact" type="text" placeholder="09xx-xxx-xxxx">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1">
+            <label>Gender</label>
+            <select id="gender"><option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+
+          <div style="flex:1">
+            <label>Username</label>
+            <input id="username" type="text" placeholder="username">
+          </div>
+        </div>
+
+        <label>Address</label>
+        <textarea id="address" placeholder="Address"></textarea>
+
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1">
+            <label>Password</label>
+            <input id="password" type="password" placeholder="Password (min 6 chars)">
+          </div>
+          <div style="flex:1">
+            <label>Confirm Password</label>
+            <input id="password2" type="password" placeholder="Confirm password">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-create" id="createAccountBtn">Create</button>
+          <button class="btn-cancel" id="cancelSignupBtn">Cancel</button>
+        </div>
+
+        <div style="margin-top:10px; font-size:13px">Already have an account? <a href="#" id="switchToLogin" style="color:var(--accent)">Log in</a></div>
+      </div>
+
+      <aside class="avatar-panel">
+        <h4 style="margin:0; color:#fff;">Avatar</h4>
+        <div class="avatars" id="avatarGrid">
+          <div class="avatar" data-id="1"><img src="1.png" alt=""></div>
+          <div class="avatar" data-id="2"><img src="2.png" alt=""></div>
+          <div class="avatar" data-id="3"><img src="3.png" alt=""></div>
+          <div class="avatar" data-id="4"><img src="4.png" alt=""></div>
+          <div class="avatar" data-id="5"><img src="5.png" alt=""></div>
+          <div class="avatar" data-id="6"><img src="6.png" alt=""></div>
+          <div class="avatar" data-id="7"><img src="7.png" alt=""></div>
+          <div class="avatar" data-id="8"><img src="8.png" alt=""></div>
+          <div class="avatar" data-id="9"><img src="9.png" alt=""></div>
+          <div class="avatar" data-id="10"><img src="10.png" alt=""></div>
+          <div class="avatar" data-id="11"><img src="11.png" alt=""></div>
+          <div class="avatar" data-id="12"><img src="12.png" alt=""></div>
+          <div class="avatar" data-id="13"><img src="13.png" alt=""></div>
+          <div class="avatar" data-id="14"><img src="14.png" alt=""></div>
+          <div class="avatar" data-id="15"><img src="15.png" alt=""></div>
+        </div>
+        <p style="margin-top:auto; font-size:13px; color:#eaf6ff">Choose an avatar — click any circle.</p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- LOGIN MODAL -->
+  <div id="loginModal" class="modal" aria-hidden="true">
+    <div class="login-card" role="dialog" aria-modal="true">
+      <h3 style="margin:0 0 10px 0;">Log In</h3>
+      <input id="loginUsername" type="text" placeholder="Username">
+      <div class="pw-wrap">
+        <input id="loginPassword" type="password" placeholder="Password">
+        <button class="eye-btn" type="button" data-target="loginPassword" aria-label="Toggle password">👁</button>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:8px;">
+        <button class="btn-create" id="loginSubmitBtn">Log In</button>
+        <button class="btn-cancel" id="cancelLoginBtn">Cancel</button>
+      </div>
+      <div style="margin-top:10px; font-size:13px">No account? <a href="#" id="switchToSignup" style="color:var(--accent)">Create one</a></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Sent!</div>
+
+<script>
+/* storage helpers */
+function readUsers(){ const raw = localStorage.getItem('sk_users'); try{ return raw ? JSON.parse(raw) : []; } catch { return []; } }
+function writeUsers(u){ localStorage.setItem('sk_users', JSON.stringify(u)); }
+function setCurrentUser(name){ localStorage.setItem('sk_currentUser', name); }
+function getCurrentUser(){ return localStorage.getItem('sk_currentUser') || null; }
+function clearCurrentUser(){ localStorage.removeItem('sk_currentUser'); }
+
+/* seed defaults/roles once */
+(function upgradeUsersIfNeeded(){
+  const users = readUsers(); let changed=false;
+  users.forEach(u=>{ if(!u.id){u.id=crypto.randomUUID(); changed=true;} if(!u.role){u.role='user'; changed=true;} });
+  if(changed) writeUsers(users);
+})();
+(function seedDefaultAccounts(){
+  const users = readUsers(); const add = u=>!users.some(x=>x.username===u.username)&&users.push(u);
+  add({id:crypto.randomUUID(),role:'admin',username:'admin',password:'admin123',firstName:'Site',lastName:'Admin',avatar:null});
+  add({id:crypto.randomUUID(),role:'user',username:'user',password:'user123',firstName:'Juan',lastName:'Dela Cruz',avatar:null});
+  writeUsers(users);
+})();
+
+/* DOM refs */
+const openSignupBtn = document.getElementById('openSignupBtn');
+const signupModal = document.getElementById('signupModal');
+const cancelSignupBtn = document.getElementById('cancelSignupBtn');
+const createAccountBtn = document.getElementById('createAccountBtn');
+
+const openLoginBtn = document.getElementById('openLoginBtn');
+const loginModal = document.getElementById('loginModal');
+const cancelLoginBtn = document.getElementById('cancelLoginBtn');
+const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+
+const userArea = document.getElementById('userArea');
+const welcomeText = document.getElementById('welcomeText');
+const logoutBtn = document.getElementById('logoutBtn');
+const userAvatarPlaceholder = document.getElementById('userAvatarPlaceholder');
+
+const switchToLogin = document.getElementById('switchToLogin');
+const switchToSignup = document.getElementById('switchToSignup');
+
+const avatarGrid = document.getElementById('avatarGrid');
+let selectedAvatar = null;
+
+/* fields */
+const firstNameEl = document.getElementById('firstName');
+const lastNameEl = document.getElementById('lastName');
+const ageEl = document.getElementById('age');
+const contactEl = document.getElementById('contact');
+const genderEl = document.getElementById('gender');
+const usernameEl = document.getElementById('username');
+const addressEl = document.getElementById('address');
+const passwordEl = document.getElementById('password');
+const password2El = document.getElementById('password2');
+
+const loginUsernameEl = document.getElementById('loginUsername');
+const loginPasswordEl = document.getElementById('loginPassword');
+
+/* avatar select */
+avatarGrid?.addEventListener('click', (e) => {
+  const av = e.target.closest('.avatar');
+  if(!av) return;
+  avatarGrid.querySelectorAll('.avatar').forEach(a => a.classList.remove('selected'));
+  av.classList.add('selected');
+  selectedAvatar = av.dataset.id;
+});
+
+/* modal close on backdrop */
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (ev)=>{ if(ev.target === m) m.classList.remove('show'); }));
+
+/* simple blue info modal (no header) */
+const noticeModal = document.getElementById('noticeModal');
+const noticeText = document.getElementById('noticeText');
+const noticeOk = document.getElementById('noticeOk');
+function showNotice(msg){
+  noticeText.textContent = msg;
+  noticeModal.classList.add('show');
+  noticeModal.setAttribute('aria-hidden','false');
+}
+noticeOk.addEventListener('click', ()=>{ noticeModal.classList.remove('show'); noticeModal.setAttribute('aria-hidden','true'); });
+
+/* signup */
+function validateSignup(){
+  if(!firstNameEl.value.trim() || !lastNameEl.value.trim()){ showNotice('Please enter first and last name.'); return false; }
+  if(!usernameEl.value.trim()){ showNotice('Please choose a username.'); return false; }
+  if((passwordEl.value||'').length < 6){ showNotice('Password must be at least 6 characters.'); return false; }
+  if(passwordEl.value !== password2El.value){ showNotice('Passwords do not match.'); return false; }
+  return true;
+}
+createAccountBtn.addEventListener('click', () => {
+  if(!validateSignup()) return;
+  const users = readUsers();
+  const uname = usernameEl.value.trim().toLowerCase();
+  if(users.some(u => u.username === uname)){ showNotice('Username already exists.'); return; }
+  const newUser = {
+    username: uname, password: passwordEl.value,
+    firstName: firstNameEl.value.trim(), lastName: lastNameEl.value.trim(),
+    age: ageEl.value||'', contact: contactEl.value||'', gender: genderEl.value||'',
+    address: addressEl.value||'', avatar: selectedAvatar ? `${selectedAvatar}.png` : null
+  };
+  users.push(newUser); writeUsers(users); setCurrentUser(newUser.username);
+  signupModal.classList.remove('show'); clearSignupForm(); updateNavbarForLoggedInUser();
+  showNotice('Account created — you are now logged in.');
+});
+
+/* login */
+loginSubmitBtn.addEventListener('click', () => {
+  const username = (loginUsernameEl.value||'').trim().toLowerCase();
+  const password = loginPasswordEl.value||'';
+  if(!username || !password){ showNotice('Enter username and password.'); return; }
+  const users = readUsers();
+  const user = users.find(u => u.username === username && u.password === password);
+  if(!user){ showNotice('Invalid username or password.'); return; }
+  setCurrentUser(user.username);
+  loginModal.classList.remove('show'); clearLoginForm(); updateNavbarForLoggedInUser();
+  showNotice(`Welcome back, ${user.firstName || 'User'}!`);
+});
+
+/* logout */
+logoutBtn.addEventListener('click', () => { clearCurrentUser(); updateNavbarForLoggedOut(); });
+
+/* navbar update */
+function updateNavbarForLoggedInUser(){
+  const cur = getCurrentUser();
+  if(!cur) return updateNavbarForLoggedOut();
+  const users = readUsers(); const user = users.find(u => u.username === cur);
+  if(!user){ clearCurrentUser(); return updateNavbarForLoggedOut(); }
+  document.getElementById('navActions').style.display = 'none';
+  userArea.style.display = 'flex';
+  welcomeText.textContent = `Welcome, ${user.firstName || 'User'}`;
+  userAvatarPlaceholder.innerHTML = '';
+  const avatarEl = document.createElement('div');
+  avatarEl.style.width='36px'; avatarEl.style.height='36px'; avatarEl.style.borderRadius='50%'; avatarEl.style.overflow='hidden';
+  if(user.avatar){ const img = document.createElement('img'); img.src = user.avatar; img.style.width='100%'; img.style.height='100%'; img.style.objectFit='cover'; avatarEl.appendChild(img); }
+  else { avatarEl.textContent = (user.firstName?.[0]||'U').toUpperCase(); avatarEl.style.background='#fff'; avatarEl.style.color='#173554'; avatarEl.style.display='flex'; avatarEl.style.alignItems='center'; avatarEl.style.justifyContent='center'; }
+  userAvatarPlaceholder.appendChild(avatarEl);
+}
+function updateNavbarForLoggedOut(){ document.getElementById('navActions').style.display = 'flex'; userArea.style.display = 'none'; userAvatarPlaceholder.innerHTML = ''; welcomeText.textContent = ''; }
+
+/* clear forms */
+function clearSignupForm(){ firstNameEl.value=''; lastNameEl.value=''; ageEl.value=''; contactEl.value=''; genderEl.value=''; usernameEl.value=''; addressEl.value=''; passwordEl.value=''; password2El.value=''; selectedAvatar=null; avatarGrid?.querySelectorAll('.avatar').forEach(a => a.classList.remove('selected')); }
+function clearLoginForm(){ loginUsernameEl.value=''; loginPasswordEl.value=''; }
+
+/* ======== Help: FAQs & Contact Support ======== */
+const faqModal = document.getElementById('faqModal');
+const faqList = document.getElementById('faqList');
+const openFaqsBtn = document.getElementById('openFaqs');
+const closeFaqsBtn = document.getElementById('closeFaqs');
+
+const supportModal = document.getElementById('supportModal');
+const supportForm = document.getElementById('supportForm');
+const openSupportBtn = document.getElementById('openSupport');
+const cancelSupportBtn = document.getElementById('cancelSupport');
+
+const toast = document.getElementById('toast');
+
+const FAQS = [
+  ['What is SKConnect?', 'A community platform for SK announcements, events, and participation.'],
+  ['Do I need an account to read announcements?', 'No. But you need one to post, like, or register for events.'],
+  ['How do I create an account?', 'Click Sign Up at the top, complete the form, and choose an avatar.'],
+  ['I forgot my password. What should I do?', 'Use Contact Support and include your username so we can help reset it.'],
+  ['How do I register for events?', 'Open the Events page, choose an event, and tap Register.'],
+  ['Can I edit or delete my post?', 'Yes. Go to your User Dashboard → Your posts.'],
+  ['Who can see my posts?', 'Everyone visiting the Announcements page.'],
+  ['What categories exist?', 'Community, Sports, and Youth.'],
+  ['Where is my data stored?', 'Locally for this demo (browser localStorage).'],
+  ['How do I contact support?', 'Click Help → Contact Support and submit the form.']
+];
+
+function renderFaqs(){
+  faqList.innerHTML = '';
+  FAQS.forEach(([q,a])=>{
+    const wrap = document.createElement('details');
+    wrap.style.background='rgba(255,255,255,0.06)';
+    wrap.style.border='2px solid rgba(255,255,255,0.12)';
+    wrap.style.borderRadius='10px';
+    wrap.style.margin='8px 0';
+    wrap.style.padding='12px 14px';
+    const sum = document.createElement('summary');
+    sum.style.cursor='pointer'; sum.style.fontWeight='800'; sum.textContent=q;
+    const p = document.createElement('p'); p.style.margin='8px 0 0 0'; p.textContent=a;
+    wrap.appendChild(sum); wrap.appendChild(p); faqList.appendChild(wrap);
+  });
+}
+
+function openFaqs(e){ e?.preventDefault(); renderFaqs(); faqModal.classList.add('show'); faqModal.setAttribute('aria-hidden','false'); }
+function closeFaqs(){ faqModal.classList.remove('show'); faqModal.setAttribute('aria-hidden','true'); }
+
+openFaqsBtn.addEventListener('click', openFaqs);
+closeFaqsBtn.addEventListener('click', closeFaqs);
+
+function openSupport(e){ e?.preventDefault(); supportModal.classList.add('show'); supportModal.setAttribute('aria-hidden','false'); }
+function closeSupport(){ supportModal.classList.remove('show'); supportModal.setAttribute('aria-hidden','true'); }
+
+openSupportBtn.addEventListener('click', openSupport);
+cancelSupportBtn.addEventListener('click', closeSupport);
+
+/* Submit support via mailto (fallback toast) */
+supportForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('supName').value.trim();
+  const email = document.getElementById('supEmail').value.trim();
+  const address = document.getElementById('supAddress').value.trim();
+  const subject = document.getElementById('supSubject').value.trim() || 'Support Request';
+  const body = document.getElementById('supBody').value.trim();
+  if(!name || !email || !body){ showNotice('Please complete Name, Email, and Concern.'); return; }
+  const mailto = `mailto:skconnect@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+    `Name: ${name}\nEmail: ${email}\nAddress: ${address}\n\nConcern:\n${body}`)}`;
+  window.location.href = mailto;
+  closeSupport();
+});
+
+/* ======== About modal from nav ======== */
+const aboutOpen = document.getElementById('aboutOpen');
+const aboutModal = document.getElementById('aboutModal');
+const aboutClose = document.getElementById('aboutClose');
+const aboutModalBody = document.getElementById('aboutModalBody');
+
+aboutOpen.addEventListener('click',(e)=>{
+  e.preventDefault();
+  const text = document.getElementById('aboutFooterText')?.textContent || 'SKConnect — announcements, events, participation.';
+  aboutModalBody.textContent = text.trim();
+  aboutModal.classList.add('show'); aboutModal.setAttribute('aria-hidden','false');
+});
+aboutClose.addEventListener('click', ()=>{ aboutModal.classList.remove('show'); aboutModal.setAttribute('aria-hidden','true'); });
+
+/* open/close auth modals */
+openSignupBtn.addEventListener('click', () => { signupModal.classList.add('show'); signupModal.setAttribute('aria-hidden','false'); });
+cancelSignupBtn.addEventListener('click', () => { signupModal.classList.remove('show'); signupModal.setAttribute('aria-hidden','true'); });
+openLoginBtn.addEventListener('click', () => { loginModal.classList.add('show'); loginModal.setAttribute('aria-hidden','false'); });
+cancelLoginBtn.addEventListener('click', () => { loginModal.classList.remove('show'); loginModal.setAttribute('aria-hidden','true'); });
+
+switchToLogin?.addEventListener('click', (e)=>{ e.preventDefault(); signupModal.classList.remove('show'); setTimeout(()=>loginModal.classList.add('show'),160); });
+switchToSignup?.addEventListener('click', (e)=>{ e.preventDefault(); loginModal.classList.remove('show'); setTimeout(()=>signupModal.classList.add('show'),160); });
+
+/* password eye toggle (login) */
+document.addEventListener('click',(e)=>{
+  const btn = e.target.closest('.eye-btn'); if(!btn) return;
+  const input = document.getElementById(btn.dataset.target); if(!input) return;
+  input.type = input.type === 'password' ? 'text' : 'password';
+  btn.textContent = input.type === 'password' ? '👁' : '🙈';
+});
+
+/* init */
+window.addEventListener('DOMContentLoaded', () => {
+  if(getCurrentUser()) updateNavbarForLoggedInUser(); else updateNavbarForLoggedOut();
+});
+</script>
+
+</body>
+</html>

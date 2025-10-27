@@ -1,0 +1,814 @@
+<!doctype html> 
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SKConnect — Events</title>
+
+<style>
+  :root{
+    --nav:#12384d;      /* sidebar */
+    --accent:#ffd000;   /* yellow */
+    --bg:#1fa79e;       /* page background teal */
+    --card:#0473a8;     /* blue card */
+    --card-dark: #045f85;
+    --text-dark:#052834;
+    --sidebar-width:86px;
+    --max-width:1400px; /* increased to maximize space */
+    --modal-blue: #038ec1;
+    --modal-blue-dark:#016e96;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--text-dark);min-height:100%;}
+
+  /* ---------------- SIDEBAR ---------------- */
+  .pinned-sidebar{
+    position:fixed;
+    left:0; top:0; bottom:0;
+    width:var(--sidebar-width);
+    background:var(--nav);
+    padding:18px 8px;
+    display:flex; flex-direction:column;
+    gap:18px; align-items:center;
+    z-index:60;
+  }
+  .logo-small{width:44px;height:44px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .logo-small img{width:100%;height:100%;object-fit:contain}
+
+  .side-icons{display:flex;flex-direction:column;gap:14px;margin-top:8px;align-items:center;width:100%}
+  .side-icon{
+    width:56px;height:56px;border-radius:12px;
+    background:transparent;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;border:3px solid transparent; transition:all .12s ease; padding:6px; position:relative;
+  }
+  .side-icon img{width:36px;height:36px;object-fit:contain;display:block}
+  /* active style: yellow rounded stroke */
+  .side-icon.active{
+    background: linear-gradient(180deg, rgba(255,204,0,0.06), rgba(255,204,0,0.03));
+    box-shadow:0 8px 20px rgba(0,0,0,0.35);
+    border:3px solid var(--accent);
+    transform:translateX(2px);
+  }
+
+  /* consistent tooltip (yellow pill) */
+  .tooltip-pill{
+    position:absolute;
+    left:70px;
+    top:50%;
+    transform:translateY(-50%);
+    background:var(--accent);
+    color:rgb(4,40,52);
+    padding:6px 10px;
+    border-radius:12px;
+    font-weight:700;
+    font-size:13px;
+    white-space:nowrap;
+    z-index:120;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+    display:none;
+  }
+
+  /* show tooltip on hover */
+  .side-icon:hover .tooltip-pill{ display:block; }
+
+  /* spacer bottom */
+  .sidebar-spacer{ margin-top:auto; width:100%; display:flex; align-items:center; justify-content:center; height:36px; }
+
+  /* ---------------- CONTENT AREA ---------------- */
+  .content-wrap{
+    margin-left:var(--sidebar-width);
+    padding:22px 30px; min-height:100vh;
+    display:flex; justify-content:center;
+  }
+  .page-container{ width:100%; max-width:var(--max-width); }
+
+  /* header / hero */
+  .page-hero{
+    padding:22px 14px;
+  }
+  .page-hero h1{ margin:0; font-size:48px; letter-spacing:2px; color:var(--text-dark); font-weight:800; }
+  .subtext{ color: rgba(5,40,52,0.75); margin-top:8px; margin-bottom:18px; }
+
+  /* filters + search row */
+  .controls-row{ display:flex; align-items:center; gap:18px; margin-bottom:18px; flex-wrap:wrap; }
+  .filter-btn{
+    background:transparent; border:3px solid var(--accent); color:var(--text-dark);
+    padding:10px 18px; border-radius:12px; font-weight:700; cursor:pointer;
+  }
+  .filter-btn.active{ background:var(--accent); color:var(--nav); box-shadow: 0 6px 16px rgba(0,0,0,0.15); }
+
+  /* search-input readability */
+  .search-input{
+    margin-left:auto; min-width:240px; max-width:420px; width:36%;
+    background:#0f7cb0; color:#022633; border:3px solid var(--accent); padding:10px 12px; border-radius:12px; font-weight:700; font-size:15px;
+  }
+  .search-input::placeholder{ color: rgba(2,40,52,0.45); font-weight:700; }
+
+  /* main grid */
+  .main-grid{ display:grid; grid-template-columns: 1fr 320px; gap:28px; align-items:start; }
+  @media(min-width:1600px){
+    .main-grid{ grid-template-columns: 1fr 380px; }
+  }
+
+  /* Event card */
+  .event-card{
+    background: var(--card);
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:22px;
+    color: rgba(2,40,52,0.95);
+    box-shadow: 0 10px 0 rgba(0,0,0,0.06);
+  }
+  .event-card h3{ margin:0 0 8px 0; color:#022633; font-size:20px; }
+  .meta{ font-size:13px; color: rgba(2,40,52,0.65); margin-bottom:12px; }
+  .event-card p{ margin:0 0 14px 0; color: rgba(2,40,52,0.82); line-height:1.45; }
+
+  /* small category badge on right */
+  .cat-badge{
+    background:var(--accent); color:var(--nav); padding:6px 10px; border-radius:12px; font-weight:800;
+    float:right; margin-left:12px;
+  }
+
+  /* action buttons */
+  .btn{
+    display:inline-block; padding:10px 16px; border-radius:12px; cursor:pointer; font-weight:700; margin-right:10px;
+  }
+  .btn-primary{ background:var(--accent); color:var(--nav); border:3px solid var(--nav); box-shadow:0 4px 0 rgba(0,0,0,0.12); }
+  .btn-outline{ background:transparent; color:var(--nav); border:3px solid var(--accent); }
+
+  /* right column (calendar) */
+  .calendar-wrap{ background:transparent; }
+  .calendar{ background:transparent; padding:8px; }
+  .calendar .month-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .month-title{ font-weight:800; color:var(--text-dark); }
+  .month-nav button{ background:var(--accent); border-radius:8px; width:36px;height:36px;border:3px solid var(--nav); cursor:pointer; font-weight:800; }
+
+  /* weekday labels */
+  .weekdays{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:6px; color:var(--text-dark); font-weight:700; font-size:14px; }
+
+  /* dates grid */
+  .days-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+  .day-cell{ border:2px solid rgba(4,40,52,0.25); border-radius:8px; min-height:34px; display:flex; align-items:center; justify-content:center; font-weight:700; background:transparent; cursor:pointer; color:var(--text-dark); }
+  .day-cell.disabled{ opacity:0.25; cursor:default; }
+  .day-cell.selected{ background:var(--accent); color:var(--nav); border-color:var(--accent); box-shadow:0 6px 0 rgba(0,0,0,0.12); }
+
+  /* events-on-date box */
+  .events-on-date{ margin-top:14px; background:linear-gradient(180deg,#0f77aa,#0b6c98); padding:12px; border-radius:12px; color: #022633; }
+
+  /* hide decorative yellow backs if present */
+  .decorative-back { display:none !important; }
+
+  /* modal base */
+  .modal-overlay{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(2,40,52,0.45); z-index:2000;
+  }
+  .modal-window{
+    width:min(980px,95%); border-radius:10px; padding:18px 20px; color:#022633;
+    display:flex; gap:12px;
+  }
+
+  /* Learn-more modal */
+  .learn-modal .modal-window{ background:linear-gradient(180deg,#0380b7,#0b6a98); color:#022633; }
+  .learn-modal .modal-left{ width:40%; padding:18px; background:rgba(2,40,52,0.12); border-radius:8px; color:#fff; }
+  .learn-modal .modal-right{ width:60%; padding:18px; color:#022633; }
+  .learn-modal .modal h3{ color:var(--accent); margin:0 0 8px 0; }
+
+  /* Register modal */
+  .register-modal .modal-window{
+    background: linear-gradient(180deg,var(--modal-blue),var(--modal-blue-dark));
+    color:#072a35;
+    width:min(940px,95%);
+  }
+  .register-modal .modal-left{
+    width:40%; padding:20px; background: rgba(2,40,52,0.12); border-radius:8px; color:#fff;
+  }
+  .register-modal .modal-right{
+    width:60%; padding:20px; color:#022633;
+  }
+
+  /* registration inputs */
+  .input-field{
+    display:block; width:100%; padding:10px 12px; border-radius:10px; border:3px solid var(--accent); background: #0f7cb0; color:#022633; font-weight:700; margin-bottom:12px; font-size:15px;
+  }
+  .input-field::placeholder{ color: rgba(2,40,52,0.45); font-weight:700; }
+  .textarea-field{ min-height:90px; resize:vertical; }
+
+  /* Confirmation modal */
+  .confirm-modal .modal-window{
+    width:480px; background:linear-gradient(180deg,#065f86,#0b6c98); color:#fff; padding:18px; border-radius:10px; text-align:left;
+  }
+  .confirm-modal .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+
+  /* Centered variant just for alert-style messages */
+  .confirm-modal.is-alert .modal-window{
+    display:block !important;      /* override flex so inner block can center */
+    text-align:center !important;
+  }
+  .confirm-modal.is-alert .modal-window > div{
+    margin:0 auto !important;
+    width:100%;
+  }
+  .confirm-modal.is-alert h3,
+  .confirm-modal.is-alert p{ text-align:center; margin-left:auto; margin-right:auto; }
+  .confirm-modal.is-alert .modal-actions{ justify-content:center; }
+
+  /* Thank you modal */
+  .thanks-modal .modal-window{
+    width:420px;
+    background: linear-gradient(180deg,#ffd000,#f7c100);
+    color: #032a37;
+    padding:20px;
+    border-radius:12px;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+  }
+  .thanks-modal .modal-window button{
+    margin-top:4px;
+    padding:8px 14px;
+    border-radius:10px;
+    font-weight:800;
+    border:3px solid rgba(0,0,0,0.08);
+    box-shadow:0 4px 0 rgba(0,0,0,0.12);
+    background:var(--nav);
+    color:var(--accent);
+  }
+
+  /* responsive */
+  @media(max-width:1000px){
+    .main-grid{ grid-template-columns: 1fr; }
+    .search-input{ width:100%; margin-left:0; }
+    .page-hero h1{ font-size:36px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="pinned-sidebar" aria-label="Main navigation">
+    <div class="logo-small"><img src="sk-logo.png" alt="SKConnect"></div>
+
+    <nav class="side-icons" id="sidebarIcons" aria-hidden="false">
+      <div class="side-icon" data-action="home" id="icon-home" aria-label="Home">
+        <img src="16.png" alt="home">
+        <div class="tooltip-pill">Home</div>
+      </div>
+
+      <div class="side-icon" data-action="announcements" id="icon-ann" aria-label="Announcements">
+        <img src="17.png" alt="announcements">
+        <div class="tooltip-pill">Announcements</div>
+      </div>
+
+      <div class="side-icon active" data-action="events" id="icon-events" aria-label="Events">
+        <img src="18.png" alt="events">
+        <div class="tooltip-pill">Events</div>
+      </div>
+
+      <div class="side-icon" data-action="user" id="icon-user" aria-label="User Dashboard">
+        <img src="19.png" alt="user">
+        <div class="tooltip-pill">SK Dashboard</div>
+      </div>
+
+      <div class="side-icon" data-action="admin" id="icon-admin" aria-label="Admin Dashboard">
+        <img src="20.png" alt="admin">
+        <div class="tooltip-pill">Admin Dashboard</div>
+      </div>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="content-wrap">
+    <div class="page-container">
+      <!-- hero -->
+      <div class="page-hero">
+        <h1>EVENTS LISTING PAGE</h1>
+        <div class="subtext">Upcoming Community Events — Browse, learn more, and register for events happening in Brgy. Dulao.</div>
+
+        <div class="controls-row">
+          <div>
+            <button class="filter-btn active" data-filter="All">All</button>
+            <button class="filter-btn" data-filter="Sports">Sports</button>
+            <button class="filter-btn" data-filter="Community">Community</button>
+            <button class="filter-btn" data-filter="Youth">Youth</button>
+          </div>
+
+          <input id="searchBox" class="search-input" placeholder="Search events (title / venue)..." />
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <!-- LEFT: event list -->
+        <div id="eventsList"></div>
+
+        <!-- RIGHT: calendar -->
+        <aside class="calendar-wrap">
+          <div class="calendar">
+            <div class="month-header">
+              <div class="month-title" id="monthTitle">Month Year</div>
+              <div class="month-nav">
+                <button id="prevMonth" title="Previous month">◀</button>
+                <button id="nextMonth" title="Next month">▶</button>
+              </div>
+            </div>
+
+            <div class="weekdays">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+
+            <div class="days-grid" id="daysGrid"></div>
+
+            <div class="events-on-date" id="eventsOnDate">
+              <strong>Events on selected date</strong>
+              <div id="eventsListOnDate" style="margin-top:8px;color:var(--nav) ; font-weight:700;">Select a date to see events</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEARN MORE MODAL -->
+  <div id="learnModal" class="modal-overlay learn-modal" aria-hidden="true" style="display:none;">
+    <div class="modal-window">
+      <div class="modal-left">
+        <h3 id="modalTitle">Event Title</h3>
+        <div id="modalMeta" style="font-weight:600;color:#e6fbff;margin-top:8px"></div>
+      </div>
+      <div class="modal-right">
+        <h3>About this event</h3>
+        <div id="modalLong" style="margin-top:8px;color:#042a37; font-weight:600; line-height:1.5"></div>
+
+        <div style="margin-top:18px; display:flex; gap:10px; justify-content:flex-end">
+          <button class="btn btn-primary" id="modalRegister">Register</button>
+          <button class="btn btn-outline" id="modalClose">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTER MODAL -->
+  <div id="registerModal" class="modal-overlay register-modal" style="display:none;" aria-hidden="true">
+    <div class="modal-window">
+      <div class="modal-left">
+        <h3 id="regTitle">Register — Event Title</h3>
+        <div id="regMeta" style="margin-top:10px;color:#e6fbff;font-weight:700"></div>
+        <div style="margin-top:18px;color:#fff;font-weight:700">Please enter your details to register.</div>
+      </div>
+
+      <div class="modal-right">
+        <label class="sr-only">Full name (required)</label>
+        <input id="regName" class="input-field" placeholder="Full name" />
+
+        <div style="display:flex;gap:8px">
+          <input id="regContact" class="input-field" placeholder="Contact number" style="flex:1" />
+          <input id="regAge" class="input-field" placeholder="Age" style="flex:0 0 120px" />
+        </div>
+
+        <!-- Address -->
+        <input id="regAddress" class="input-field" placeholder="House number, Street, Barangay, City" />
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
+          <button id="regCancel" class="btn btn-outline">Cancel</button>
+          <button id="regSubmit" class="btn btn-primary">Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirmModal" class="modal-overlay confirm-modal" style="display:none;" aria-hidden="true">
+    <div class="modal-window">
+      <div>
+        <h3 style="margin:0;color:#fff">Confirm registration</h3>
+        <p style="color:#eaf6ff; margin-top:10px">Do you really want to register for this event?</p>
+        <div class="modal-actions">
+          <button id="confirmNo" class="btn btn-outline">No</button>
+          <button id="confirmYes" class="btn btn-primary">Yes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- THANK YOU MODAL -->
+  <div id="thanksModal" class="modal-overlay thanks-modal" style="display:none;" aria-hidden="true">
+    <div class="modal-window" role="dialog" aria-labelledby="thanksHeading" aria-modal="true">
+      <h2 id="thanksHeading" style="margin:0; font-size:22px; font-weight:900;">Thank you!</h2>
+      <p style="margin:0; margin-top:6px; font-weight:700; color:rgba(3,42,51,0.95);">
+        You are successfully registered. We will contact you soon.
+      </p>
+      <button id="thanksClose" class="btn" type="button">Close</button>
+    </div>
+  </div>
+
+<script>
+/* ---------------- storage helpers ---------------- */
+function readStoredEvents(){
+  try { return JSON.parse(localStorage.getItem('sk_events') || '[]'); }
+  catch(e){ return []; }
+}
+function mapStoredEvent(e){
+  // Admin saves date as 'YYYY-MM-DD'. Convert to Date; provide safe fallbacks.
+  const parsedDate = e.date ? new Date(e.date + 'T00:00:00') : null;
+  return {
+    id: e.id,
+    category: e.category || 'Community',
+    title: e.title || '(Untitled)',
+    short: e.short || '',                              // optional text
+    long: e.long || 'Details to follow.',              // used in Learn More
+    date: parsedDate,
+    dateRange: null,                                   // admin UI uses single date
+    time: e.time || '',
+    venue: e.venue || ''
+  };
+}
+
+/* ---------------- built-in sample events (keep yours) ---------------- */
+const BASE_EVENTS = [
+  { id:1, category:'Community', title:'Barangay Clean-Up Drive',
+    short:'A day dedicated to cleaning and beautifying the community.',
+    long:'This event encourages residents to take part in maintaining a clean and healthy environment. Volunteers will clean streets, plant trees, and properly dispose of waste. The SK aims to promote environmental awareness and teamwork among barangay members.',
+    date: new Date(2025,0,14), time: '7:00 AM – 12:00 NN', venue: 'Barangay Hall and nearby streets' },
+  { id:2, category:'Community', title:'Community Health and Wellness Fair',
+    short:'Free medical checkups and health awareness activities.',
+    long:'In partnership with local health professionals, this fair offers free consultations, blood pressure checks, and wellness talks. It aims to encourage residents to prioritize their physical and mental health.',
+    date: new Date(2025,2,9), time:'8:00 AM – 3:00 PM', venue:'Barangay Covered Court' },
+  { id:3, category:'Community', title:'Pasko sa Barangay',
+    short:'A Christmas celebration for the whole community.',
+    long:'A festive gathering featuring games, gift-giving, and performances from local youth. The SK will distribute food packs and gifts to children and senior citizens, spreading the spirit of giving and unity.',
+    date: new Date(2025,11,22), time:'5:00 PM – 9:00 PM', venue:'Barangay Plaza' },
+  { id:4, category:'Sports', title:'Inter-Barangay Basketball Tournament',
+    short:'Friendly basketball games among barangay teams.',
+    long:'This tournament aims to foster sportsmanship, discipline, and unity among the youth. Teams from different zones will compete for the SK Championship Trophy.',
+    dateRange: { start: new Date(2025,3,10), end: new Date(2025,3,25) }, time:'4:00 PM – 9:00 PM', venue:'Barangay Sports Complex' },
+  { id:5, category:'Sports', title:'SK Fun Run for a Cause',
+    short:'A 3K fun run promoting fitness and charity.',
+    long:'Participants will run for fitness and community support. Registration fees and donations will go to funding local youth programs and environmental projects.',
+    date: new Date(2025,4,18), time:'5:30 AM – 9:00 AM', venue:'Barangay Main Road' },
+  { id:6, category:'Sports', title:'Summer Volleyball Cup',
+    short:'A summer sports event for volleyball enthusiasts.',
+    long:'The SK Summer Volleyball Cup gathers teams from different barangay sectors to compete in friendly matches. The event encourages teamwork, discipline, and active living.',
+    dateRange:{ start:new Date(2025,5,7), end:new Date(2025,5,14) }, time:'2:00 PM – 7:00 PM', venue:'Barangay Covered Court' },
+  { id:7, category:'Sports', title:'SK Sports Festival',
+    short:'A one-week multi-sport event.',
+    long:'The festival includes basketball, volleyball, chess, and badminton tournaments. It aims to unite the youth and promote a healthy lifestyle while strengthening friendships within the community.',
+    dateRange:{ start:new Date(2025,7,3), end:new Date(2025,7,10) }, time:'8:00 AM – 6:00 PM', venue:'Barangay Gymnasium' },
+  { id:8, category:'Youth', title:'Youth Leadership Summit',
+    short:'A workshop for young leaders.',
+    long:'This leadership training develops communication, problem-solving, and project management skills among SK and student leaders. Interactive sessions and motivational talks will empower the youth to lead effectively.',
+    dateRange:{ start:new Date(2025,1,22), end:new Date(2025,1,23) }, time:'8:00 AM – 5:00 PM', venue:'Barangay Multipurpose Hall' },
+  { id:9, category:'Youth', title:'SK Career Orientation Day',
+    short:'Guiding youth toward future career paths.',
+    long:'The event features guest speakers from various fields who will share insights about college programs and job opportunities. It helps students make informed decisions about their career goals.',
+    date:new Date(2025,6,19), time:'9:00 AM – 3:00 PM', venue:'Barangay Function Hall' },
+  { id:10, category:'Youth', title:'Youth Talent Fest',
+    short:'A showcase of young talents in music, dance, and art.',
+    long:'This talent competition highlights the creativity and skills of local youth. Winners will represent the barangay in district-level competitions. The event also aims to build confidence and self-expression among participants.',
+    date:new Date(2025,8,27), time:'5:00 PM – 10:00 PM', venue:'Barangay Plaza Stage' }
+];
+
+/* ---------------- merged EVENTS (BASE + Admin) ---------------- */
+let EVENTS = [];                // will be filled in init()
+let currentFilter = 'All';
+let searchTerm = '';
+let calendarDate = new Date();
+let selectedDate = null;
+
+/* ---------------- helpers ---------------- */
+function sameDate(a,b){ return a && b && a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function eventsOnDate(date){
+  return EVENTS.filter(ev=>{
+    if(ev.date) return sameDate(ev.date, date);
+    if(ev.dateRange) return date >= ev.dateRange.start && date <= ev.dateRange.end;
+    return false;
+  });
+}
+function formatDate(d){ return d.toLocaleDateString(undefined,{ month:'short', day:'numeric', year:'numeric' }); }
+function formatRange(r){ if(!r) return ''; return `${r.start.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} – ${r.end.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}`; }
+
+/* ---------------- render events list ---------------- */
+const eventsListEl = document.getElementById('eventsList');
+
+function renderEvents(){
+  eventsListEl.innerHTML = '';
+  const filtered = EVENTS.filter(ev=>{
+    if(currentFilter !== 'All' && ev.category !== currentFilter) return false;
+    if(searchTerm){
+      const s = searchTerm.toLowerCase();
+      const fields = (ev.title + ' ' + (ev.venue || '') + ' ' + (ev.short || '')).toLowerCase();
+      return fields.includes(s);
+    }
+    return true;
+  });
+
+  filtered.forEach(ev=>{
+    const card = document.createElement('div');
+    card.className = 'event-card';
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="flex:1;">
+          <h3>${ev.title}</h3>
+          <div class="meta">${ev.date ? formatDate(ev.date) : formatRange(ev.dateRange)} • ${ev.time || ''} • ${ev.venue || ''}</div>
+          <p>${ev.short || ''}</p>
+        </div>
+        <div style="width:120px; text-align:right;">
+          <div class="cat-badge">${ev.category}</div>
+        </div>
+      </div>
+      <div style="clear:both; margin-top:12px;">
+        <button class="btn btn-primary" data-action="learn" data-id="${ev.id}">Learn more</button>
+        <button class="btn btn-outline" data-action="register" data-id="${ev.id}">Register</button>
+      </div>
+    `;
+    eventsListEl.appendChild(card);
+  });
+
+  if(filtered.length === 0){
+    const empty = document.createElement('div');
+    empty.style.padding='20px';
+    empty.style.background='rgba(255,255,255,0.03)';
+    empty.style.borderRadius='8px';
+    empty.textContent = 'No events match your filters.';
+    eventsListEl.appendChild(empty);
+  }
+}
+
+/* ---------------- filter & search ---------------- */
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',(e)=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.getAttribute('data-filter');
+    renderEvents();
+    renderCalendar();
+  });
+});
+document.getElementById('searchBox').addEventListener('input', function(e){
+  searchTerm = e.target.value.trim();
+  renderEvents();
+});
+
+/* ---------------- calendar ---------------- */
+const monthTitle = document.getElementById('monthTitle');
+const daysGrid = document.getElementById('daysGrid');
+const eventsOnDateDiv = document.getElementById('eventsListOnDate');
+
+function renderCalendar(){
+  daysGrid.innerHTML = '';
+  const viewYear = calendarDate.getFullYear();
+  const viewMonth = calendarDate.getMonth();
+  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  const startWeekday = firstOfMonth.getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const monthName = firstOfMonth.toLocaleString(undefined, { month: 'long' });
+  monthTitle.textContent = `${monthName} ${viewYear}`;
+
+  for(let i=0;i<startWeekday;i++){
+    const blank = document.createElement('div');
+    blank.className = 'day-cell disabled';
+    daysGrid.appendChild(blank);
+  }
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(viewYear, viewMonth, day);
+    const cell = document.createElement('div');
+    cell.className = 'day-cell';
+    cell.textContent = day;
+
+    const evs = eventsOnDate(d);
+    if(evs.length > 0){
+      cell.style.borderColor = 'rgba(2,40,52,0.55)';
+      if(selectedDate && sameDate(selectedDate, d)){
+        cell.classList.add('selected');
+      } else {
+        cell.style.boxShadow = 'inset 0 0 0 3px rgba(255,208,0,0.08)';
+      }
+    }
+
+    cell.addEventListener('click', () => {
+      selectedDate = new Date(viewYear, viewMonth, day);
+      renderCalendar();
+      showEventsForSelectedDate();
+    });
+
+    daysGrid.appendChild(cell);
+  }
+
+  const totalCells = daysGrid.childElementCount;
+  const remainder = totalCells % 7;
+  if(remainder !== 0){
+    for(let k=0;k<7-remainder;k++){
+      const blank = document.createElement('div');
+      blank.className = 'day-cell disabled';
+      daysGrid.appendChild(blank);
+    }
+  }
+
+  if(selectedDate && (selectedDate.getFullYear() !== viewYear || selectedDate.getMonth() !== viewMonth)){
+    selectedDate = null;
+    eventsOnDateDiv.innerHTML = 'Select a date to see events';
+  }
+}
+document.getElementById('prevMonth').addEventListener('click', ()=>{
+  calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth()-1, 1);
+  renderCalendar();
+});
+document.getElementById('nextMonth').addEventListener('click', ()=>{
+  calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth()+1, 1);
+  renderCalendar();
+});
+
+function showEventsForSelectedDate(){
+  if(!selectedDate){ eventsOnDateDiv.innerHTML = 'Select a date to see events'; return; }
+  const evs = eventsOnDate(selectedDate);
+  if(evs.length === 0){ eventsOnDateDiv.innerHTML = 'No events on this date'; return; }
+  eventsOnDateDiv.innerHTML = '';
+  evs.forEach(ev=>{
+    const el = document.createElement('div');
+    el.style.background = 'rgba(255,255,255,0.06)';
+    el.style.padding = '8px';
+    el.style.borderRadius = '6px';
+    el.style.marginBottom = '8px';
+    el.style.color = '#022633';
+    el.style.fontWeight = '700';
+    el.innerHTML = `<div style="font-weight:800">${ev.title}</div>
+                    <div style="font-size:13px;color:rgba(2,40,52,0.7);font-weight:600">${(ev.time||'')} • ${(ev.venue||'')}</div>`;
+    eventsOnDateDiv.appendChild(el);
+  });
+}
+
+/* ---------------- Learn modal ---------------- */
+const learnModal = document.getElementById('learnModal');
+const modalTitle = document.getElementById('modalTitle');
+const modalMeta = document.getElementById('modalMeta');
+const modalLong = document.getElementById('modalLong');
+const modalClose = document.getElementById('modalClose');
+const modalRegisterButton = document.getElementById('modalRegister');
+
+function openLearn(ev){
+  modalTitle.textContent = ev.title;
+  const when = ev.date ? formatDate(ev.date) : formatRange(ev.dateRange);
+  modalMeta.textContent = `${when} • ${ev.time || ''} • ${ev.venue || ''}`;
+  modalLong.textContent = ev.long || 'No further description provided.';
+  learnModal.style.display = 'flex';
+  learnModal.setAttribute('aria-hidden','false');
+}
+function closeLearn(){ learnModal.style.display='none'; learnModal.setAttribute('aria-hidden','true'); }
+
+/* ---------------- Register modal flow ---------------- */
+const registerModal = document.getElementById('registerModal');
+const regTitle = document.getElementById('regTitle');
+const regMeta = document.getElementById('regMeta');
+const regName = document.getElementById('regName');
+const regContact = document.getElementById('regContact');
+const regAge = document.getElementById('regAge');
+const regAddress = document.getElementById('regAddress');
+const regCancel = document.getElementById('regCancel');
+const regSubmit = document.getElementById('regSubmit');
+
+let regEventIdBeingRegistered = null;
+
+function openRegister(ev){
+  regEventIdBeingRegistered = ev.id;
+  const when = ev.date ? formatDate(ev.date) : formatRange(ev.dateRange);
+  regTitle.textContent = `Register — ${ev.title}`;
+  regMeta.textContent = `${when} • ${ev.time || ''} • ${ev.venue || ''}`;
+  regName.value=''; regContact.value=''; regAge.value=''; regAddress.value='';
+  registerModal.style.display='flex';
+  registerModal.setAttribute('aria-hidden','false');
+}
+function closeRegister(){ registerModal.style.display='none'; registerModal.setAttribute('aria-hidden','true'); regEventIdBeingRegistered = null; }
+
+/* ---------------- Confirm + Thanks ---------------- */
+const confirmModal = document.getElementById('confirmModal');
+const confirmYes = document.getElementById('confirmYes');
+const confirmNo = document.getElementById('confirmNo');
+const thanksModal = document.getElementById('thanksModal');
+const thanksClose = document.getElementById('thanksClose');
+
+/* cache heading/text + defaults */
+const confirmHeadingEl = document.querySelector('#confirmModal .modal-window h3');
+const confirmTextEl = document.querySelector('#confirmModal .modal-window p');
+const CONF_DEFAULT_TITLE = 'Confirm registration';
+const CONF_DEFAULT_TEXT = 'Do you really want to register for this event?';
+
+function openConfirm(){ confirmModal.style.display='flex'; confirmModal.setAttribute('aria-hidden','false'); }
+function closeConfirm(){
+  confirmModal.style.display='none'; confirmModal.setAttribute('aria-hidden','true');
+  /* restore defaults and remove alert-centering */
+  confirmHeadingEl.textContent = CONF_DEFAULT_TITLE;
+  confirmTextEl.textContent = CONF_DEFAULT_TEXT;
+  confirmNo.textContent = 'No';
+  confirmYes.style.display = '';
+  confirmModal.classList.remove('is-alert');
+}
+
+function openThanks(){ thanksModal.style.display='flex'; thanksModal.setAttribute('aria-hidden','false'); }
+function closeThanks(){ thanksModal.style.display='none'; thanksModal.setAttribute('aria-hidden','true'); }
+
+/* ---------------- UI wiring ---------------- */
+eventsListEl.addEventListener('click', (e)=>{
+  const b = e.target.closest('button');
+  if(!b) return;
+  const action = b.getAttribute('data-action');
+  const id = Number(b.getAttribute('data-id'));
+  const ev = EVENTS.find(x=>x.id===id);
+  if(!ev) return;
+  if(action === 'learn'){
+    openLearn(ev);
+  } else if(action === 'register'){
+    openRegister(ev);
+  }
+});
+
+modalClose.addEventListener('click', closeLearn);
+modalRegisterButton.addEventListener('click', ()=>{
+  const ev = EVENTS.find(x=>x.title === modalTitle.textContent);
+  if(ev) openRegister(ev);
+  closeLearn();
+});
+
+regCancel.addEventListener('click', closeRegister);
+regSubmit.addEventListener('click', ()=>{
+  /* require ALL fields; otherwise show centered alert */
+  const missing = !regName.value.trim() || !regContact.value.trim() || !regAge.value.trim() || !regAddress.value.trim();
+  if(missing){
+    confirmHeadingEl.textContent = 'Incomplete form';
+    confirmTextEl.textContent = 'Please complete the form.';
+    confirmNo.textContent = 'OK';
+    confirmYes.style.display = 'none';
+    confirmModal.classList.add('is-alert');   // center title, text, and button
+    openConfirm();
+    return;
+  }
+  // normal confirm flow
+  confirmHeadingEl.textContent = CONF_DEFAULT_TITLE;
+  confirmTextEl.textContent = CONF_DEFAULT_TEXT;
+  confirmNo.textContent = 'No';
+  confirmYes.style.display = '';
+  confirmModal.classList.remove('is-alert');  // ensure normal layout
+  openConfirm();
+});
+
+confirmNo.addEventListener('click', ()=>{ closeConfirm(); });
+confirmYes.addEventListener('click', ()=>{
+  closeConfirm();
+  closeRegister();
+  openThanks();
+});
+
+thanksClose.addEventListener('click', ()=>{ closeThanks(); });
+
+/* ---------------- sidebar nav behavior ---------------- */
+document.getElementById('sidebarIcons').addEventListener('click', (ev)=>{
+  const icon = ev.target.closest('side-icon') || ev.target.closest('.side-icon');
+  if(!icon) return;
+  document.querySelectorAll('.side-icon').forEach(ic => ic.classList.toggle('active', ic === icon));
+  const action = icon.dataset.action;
+  if(action === 'home') location.href = 'index.html';
+  else if(action === 'announcements') location.href = 'announcement.html';
+  else if(action === 'events') location.href = 'events.html';
+  else if(action === 'user') location.href = 'user.html';
+  else if(action === 'admin') location.href = 'admin.html';
+});
+
+/* ---------------- build merged EVENTS & render ---------------- */
+function rebuildEventsFromStorage(){
+  const stored = readStoredEvents().map(mapStoredEvent);
+  // Merge BASE + stored (avoid duplicate IDs if someone seeded the same)
+  const byId = new Map();
+  [...BASE_EVENTS, ...stored].forEach(ev => byId.set(ev.id, ev));
+  EVENTS = Array.from(byId.values());
+}
+
+function init(){
+  rebuildEventsFromStorage();
+  renderEvents();
+  renderCalendar();
+}
+init();
+
+/* live-update if Admin changes events in another tab */
+window.addEventListener('storage', (e)=>{
+  if(e.key === 'sk_events'){
+    rebuildEventsFromStorage();
+    renderEvents();
+    renderCalendar();
+    showEventsForSelectedDate();
+  }
+});
+
+/* ---------------- close modals on ESC ---------------- */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){
+    closeLearn(); closeRegister(); closeConfirm(); closeThanks();
+  }
+});
+</script>
+</body>
+</html>
